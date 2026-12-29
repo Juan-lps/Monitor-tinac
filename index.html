@@ -1,683 +1,473 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Tinaco · Panel</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:        #F6F7FB;
-    --card:      #FFFFFF;
-    --border:    #E7E9F0;
-    --indigo:    #5457E5;
-    --indigo-bg: #EEEEFD;
-    --green:     #16A34A;
-    --green-bg:  #EAFBF0;
-    --amber:     #D97706;
-    --amber-bg:  #FEF3E2;
-    --red:       #DC2626;
-    --text:      #0F172A;
-    --text-mid:  #64748B;
-    --text-low:  #94A3B8;
+    --fondo:#EAEFEE; --panel:#FBFCFC; --linea:#D3DCDA; --tinta:#10231F; --tinta2:#4A5F5A;
+    --agua:#1478B4; --agua-suave:#D6E8F2; --tanque:#DDE5E3;
+    --ok:#0B7A43; --ok-suave:#DDF1E6; --aviso:#8A5200; --aviso-suave:#FCEBCF;
+    --mal:#B3261E; --mal-suave:#FBE3E0;
+    --num:"Bahnschrift","DIN Alternate","Roboto Condensed","Segoe UI",system-ui,sans-serif;
   }
-
   [data-theme="dark"] {
-    --bg:        #0E1420;
-    --card:      #161D2B;
-    --border:    #263048;
-    --indigo:    #8285FF;
-    --indigo-bg: #262B52;
-    --green:     #34D399;
-    --green-bg:  #113328;
-    --amber:     #FBBF24;
-    --amber-bg:  #3A2A0E;
-    --red:       #F87171;
-    --text:      #F1F5F9;
-    --text-mid:  #94A3B8;
-    --text-low:  #64748B;
+    --fondo:#0C1513; --panel:#14201D; --linea:#2A3A36; --tinta:#E8F0EE; --tinta2:#9DB1AB;
+    --agua:#3E9BD6; --agua-suave:#15324A; --tanque:#22312D;
+    --ok:#5CCB8F; --ok-suave:#14382A; --aviso:#F0B454; --aviso-suave:#3B2B10;
+    --mal:#FF8F85; --mal-suave:#431D1A;
   }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .marco { max-width:880px; margin:0 auto; padding:20px 16px 48px; }
+  h1,h2,p { margin:0; }
+  h1 { font-size:22px; font-weight:700; }
+  h2 { font-size:17px; font-weight:650; }
+  button,input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--agua); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  .chico { font-size:14px; color:var(--tinta2); }
 
-  body, .card, .stat, .log-panel { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-bottom:16px; }
+  header h1 { margin-right:auto; }
+  .conexion { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+  .conexion i { width:10px; height:10px; border-radius:50%; background:var(--tinta2); }
+  .conexion.ok i { background:var(--ok); }
+  .conexion.mal { color:var(--mal); } .conexion.mal i { background:var(--mal); }
+  .boton { min-height:40px; padding:0 14px; border:1px solid var(--linea); border-radius:8px; background:var(--panel); font-size:14px; font-weight:600; }
+  .boton.lleno { background:var(--agua); border-color:var(--agua); color:#fff; }
+  [data-theme="dark"] .boton.lleno { color:#06131C; }
 
-  /* Etiquetas de origen, bien visibles */
-  .origen-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 999px;
-    letter-spacing: 0.02em;
+  .alerta { display:flex; gap:12px; padding:14px 16px; border-radius:10px; margin-bottom:12px; background:var(--aviso-suave); color:var(--aviso); }
+  .alerta.grave { background:var(--mal-suave); color:var(--mal); }
+  .alerta b { display:block; } .alerta span { color:var(--tinta); font-size:15px; }
+  .alerta svg { flex:none; margin-top:2px; }
+
+  .panel { background:var(--panel); border:1px solid var(--linea); border-radius:14px; padding:20px; margin-bottom:14px; }
+  .principal { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:24px; align-items:center; }
+  .tanques { width:100%; max-width:330px; height:auto; display:block; margin:0 auto; }
+  .t-cuerpo { fill:var(--tanque); } .t-borde { fill:none; stroke:var(--tinta2); stroke-width:2; }
+  .t-agua { fill:var(--agua); transition:y .9s ease, height .9s ease; }
+  .t-marca { stroke:var(--tinta2); stroke-width:1.5; stroke-dasharray:4 4; }
+  .t-texto { fill:var(--tinta2); font-size:11.5px; }
+  .viejo .t-agua { opacity:.35; } .viejo .cifra { color:var(--tinta2); }
+  .cifra { font-family:var(--num); font-size:clamp(64px,15vw,92px); line-height:.95; font-weight:600; }
+  .cifra small { font-size:.45em; margin-left:3px; }
+  .litros { font-size:18px; margin-top:6px; }
+  .bomba { margin-top:18px; padding-top:16px; border-top:1px solid var(--linea); }
+  .etiqueta { display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:7px; font-weight:700; background:var(--tanque); color:var(--tinta); }
+  .etiqueta.on { background:var(--ok-suave); color:var(--ok); }
+  .bomba p { margin-top:8px; }
+
+  .datos { display:grid; grid-template-columns:repeat(3,1fr); }
+  .datos > div { padding:0 18px; border-left:1px solid var(--linea); }
+  .datos > div:first-child { padding-left:0; border:0; }
+  .datos strong { display:block; font-family:var(--num); font-size:30px; line-height:1.15; font-weight:600; }
+
+  .cabeza { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; margin-bottom:12px; }
+  .grupo { display:inline-flex; border:1px solid var(--linea); border-radius:8px; overflow:hidden; }
+  .grupo button { min-height:38px; padding:0 13px; border:0; background:transparent; font-size:14px; font-weight:600; color:var(--tinta2); }
+  .grupo button + button { border-left:1px solid var(--linea); }
+  .grupo button[aria-pressed="true"] { background:var(--agua-suave); color:var(--tinta); }
+  .grupo button:focus-visible { outline-offset:-3px; }
+
+  .fila { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; padding:13px 0; border-top:1px solid var(--linea); }
+  .fila b { font-weight:650; }
+  .fila .der { text-align:right; font-variant-numeric:tabular-nums; }
+  .fila .nota { color:var(--mal); font-size:14px; font-weight:600; }
+  .marca { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; border:2px solid var(--tinta2); }
+  .marca.on { background:var(--ok); border-color:var(--ok); }
+  .borrar { border:0; background:none; color:var(--mal); font-size:14px; font-weight:600; min-height:32px; padding:0 0 0 8px; }
+  .vacio { padding:26px 0; text-align:center; color:var(--tinta2); border-top:1px solid var(--linea); }
+
+  .admin { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  input { min-height:40px; border:1px solid var(--linea); border-radius:8px; background:var(--fondo); padding:0 10px; }
+  #dias { width:72px; }
+  dialog { border:1px solid var(--linea); border-radius:14px; background:var(--panel); color:var(--tinta); padding:22px; width:min(360px,calc(100vw - 32px)); }
+  dialog::backdrop { background:rgba(0,0,0,.5); }
+  dialog input { width:100%; margin:12px 0; }
+  dialog .acciones { display:flex; justify-content:flex-end; gap:10px; margin-top:6px; }
+  .error { color:var(--mal); font-size:14px; min-height:20px; }
+  footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:18px; }
+
+  @media (max-width:640px) {
+    .principal { grid-template-columns:1fr; gap:16px; }
+    .tanques { max-width:250px; }
+    .panel { padding:16px; }
+    .datos > div { padding:0 10px; } .datos strong { font-size:23px; } .datos .chico { font-size:13px; }
   }
-  .origen-badge.manual { background: var(--indigo-bg); color: var(--indigo); }
-  .origen-badge.automatico { background: var(--amber-bg); color: var(--amber); }
-
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Inter', -apple-system, sans-serif;
-    min-height: 100vh;
-    padding: 32px 20px 60px;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .wrap { max-width: 800px; margin: 0 auto; }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .title-block p { margin: 0; font-size: 13px; color: var(--text-low); font-weight: 500; }
-  h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
-
-  .chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    padding: 7px 14px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-mid);
-  }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-low); }
-  .dot.ok { background: var(--green); }
-  .dot.bad { background: var(--red); }
-
-  .grid-top {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  @media (max-width: 640px) { .grid-top { grid-template-columns: 1fr; } }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 22px;
-  }
-
-  /* Ring */
-  .ring-card { display: flex; align-items: center; gap: 20px; }
-  .ring-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
-  .ring-wrap svg { transform: rotate(-90deg); }
-  .ring-track { stroke: var(--border); }
-  .ring-fill { stroke: var(--indigo); stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
-  .ring-center {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    flex-direction: column;
-  }
-  .ring-center .num { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-  .ring-center .lbl { font-size: 10px; color: var(--text-low); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-
-  .ring-info p { margin: 0 0 6px; font-size: 12px; color: var(--text-low); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
-  .ring-info .val { font-size: 13px; color: var(--text-mid); font-weight: 500; margin-bottom: 4px; }
-
-  /* Estado card */
-  .estado-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 8px;
-    margin-bottom: 14px;
-  }
-  .estado-badge.on  { background: var(--green-bg); color: #0F7A38; }
-  [data-theme="dark"] .estado-badge.on { color: var(--green); }
-  .estado-badge.off { background: #FDECEC; color: #B91C1C; }
-  [data-theme="dark"] .estado-badge.off { background: #3A1414; color: var(--red); }
-  .estado-badge .dot2 { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-
-  .meta-row { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--border); font-size: 13px; }
-  .meta-row:first-of-type { border-top: none; }
-  .meta-row span:first-child { color: var(--text-mid); }
-  .meta-row span:last-child { font-weight: 600; }
-
-  /* Stats */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
-  @media (max-width: 780px) { .stats { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 460px) { .stats { grid-template-columns: 1fr; } }
-  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-  .stat .icon-box {
-    width: 30px; height: 30px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 14px; font-weight: 700; margin-bottom: 10px;
-  }
-  .stat.a .icon-box { background: var(--indigo-bg); color: var(--indigo); }
-  .stat.b .icon-box { background: var(--amber-bg); color: var(--amber); }
-  .stat.c .icon-box { background: var(--green-bg); color: var(--green); }
-  .stat.d .icon-box { background: #E0F2FE; color: #0284C7; }
-  [data-theme="dark"] .stat.d .icon-box { background: #0C2B3D; color: #38BDF8; }
-  .stat .label { font-size: 12px; color: var(--text-low); font-weight: 600; margin-bottom: 2px; }
-  .stat .value { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-
-  /* History */
-  .log-panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
-  .log-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-  .log-head h2 { font-size: 14px; font-weight: 700; margin: 0; }
-  .refresh-btn {
-    font-size: 12.5px; font-weight: 600; color: var(--indigo);
-    background: var(--indigo-bg); border: none; padding: 7px 14px;
-    border-radius: 8px; cursor: pointer;
-  }
-  .refresh-btn:active { transform: scale(0.97); }
-  .filtro-btn.active { background: var(--card) !important; color: var(--text) !important; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-
-  .log-list { max-height: 400px; overflow-y: auto; }
-  .log-row {
-    display: grid;
-    grid-template-columns: 20px 1fr 90px 90px 50px;
-    align-items: center;
-    gap: 12px;
-    padding: 11px 20px;
-    border-bottom: 1px solid var(--border);
-    border-left: 3px solid transparent;
-    font-size: 13px;
-  }
-  .log-row.row-on  { border-left-color: var(--green); }
-  .log-row.row-off { border-left-color: var(--red); }
-  .log-row.con-admin { grid-template-columns: 20px 1fr 90px 90px 50px 28px; }
-  .btn-borrar {
-    border: none; background: transparent; cursor: pointer;
-    font-size: 14px; color: var(--text-low); padding: 4px;
-    border-radius: 6px; line-height: 1;
-  }
-  .btn-borrar:hover { background: #FDECEC; color: var(--red); }
-  @media (max-width: 640px) { .log-row { grid-template-columns: 16px 1fr 60px; } .log-row .origen, .log-row .nivel { display: none; } }
-  .log-row:last-child { border-bottom: none; }
-  .log-row .estado-dot { width: 8px; height: 8px; border-radius: 50%; }
-  .log-row .estado-dot.on { background: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
-  .log-row .estado-dot.off { background: var(--red); box-shadow: 0 0 0 3px #FDECEC; }
-  [data-theme="dark"] .log-row .estado-dot.off { box-shadow: 0 0 0 3px #3A1414; }
-  .log-row .fecha { color: var(--text); font-weight: 500; }
-  .log-row .fecha small { display: block; color: var(--text-low); font-weight: 400; font-size: 11.5px; }
-  .log-row .origen { color: var(--text-mid); font-size: 12px; }
-  .log-row .nivel { text-align: right; font-weight: 700; }
-
-  .empty, .error-box { padding: 40px 20px; text-align: center; color: var(--text-low); font-size: 13px; line-height: 1.7; }
-  .error-box { color: var(--red); }
-  .error-box code { display: block; margin-top: 8px; background: var(--bg); padding: 8px; border-radius: 8px; font-size: 11px; word-break: break-all; color: var(--text-mid); }
-
-  footer { margin-top: 16px; text-align: center; font-size: 12px; color: var(--text-low); font-weight: 500; }
-
-  ::-webkit-scrollbar { width: 6px; }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  @media (prefers-reduced-motion:reduce) { .t-agua { transition:none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="marco">
 
   <header>
-    <div class="title-block">
-      <p>Sistema de cisterna</p>
-      <h1>Panel de tinaco</h1>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <button id="adminBtn" class="chip" style="cursor:pointer;font-family:inherit">🔒 Admin</button>
-      <button id="themeBtn" class="chip" style="cursor:pointer;font-family:inherit">🌙 Oscuro</button>
-      <div class="chip"><span class="dot" id="connDot"></span><span id="connText">Cargando…</span></div>
-    </div>
+    <h1>Panel del tinaco</h1>
+    <div class="conexion" id="conexion" role="status"><i></i><span>Conectando…</span></div>
   </header>
 
-  <div class="card" id="panelAdmin" style="display:none;margin-bottom:16px;border:1px solid var(--indigo)">
-    <p style="margin:0 0 12px;font-size:12px;color:var(--indigo);font-weight:700;letter-spacing:0.03em;text-transform:uppercase">Panel de administrador</p>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <label style="font-size:13px;color:var(--text-mid)">Conservar registros de los últimos</label>
-      <input id="inputDiasRetencion" type="number" min="1" max="30" style="width:60px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit">
-      <label style="font-size:13px;color:var(--text-mid)">día(s)</label>
-      <button id="guardarRetencionBtn" class="refresh-btn">Guardar</button>
-    </div>
-    <p style="margin:10px 0 0;font-size:11.5px;color:var(--text-low)">Con "Admin" activo, cada registro del historial de abajo muestra un botón 🗑️ para borrarlo individualmente.</p>
-  </div>
+  <div id="alertas" aria-live="polite"></div>
 
-  <div class="grid-top">
-    <div class="card ring-card">
-      <div class="ring-wrap">
-        <svg width="108" height="108" viewBox="0 0 108 108">
-          <circle class="ring-track" cx="54" cy="54" r="46" fill="none" stroke-width="10"/>
-          <circle class="ring-fill" id="ringFill" cx="54" cy="54" r="46" fill="none" stroke-width="10"
-                  stroke-dasharray="289" stroke-dashoffset="289"/>
-        </svg>
-        <div class="ring-center">
-          <div class="num" id="nivelNum">--</div>
-          <div class="lbl">nivel</div>
-        </div>
-      </div>
-      <div class="ring-info">
-        <p>Último nivel recibido</p>
-        <div class="val" id="nivelFechaTxt">--</div>
+  <section class="panel principal" id="principal" aria-label="Estado actual">
+    <svg class="tanques" viewBox="0 0 245 200" role="img" aria-labelledby="tanqueTitulo">
+      <title id="tanqueTitulo">Nivel del tinaco</title>
+      <defs><clipPath id="recorte"><path d="M10 62 Q10 46 28 40 L48 32 H132 L152 40 Q170 46 170 62 V172 Q170 184 158 184 H22 Q10 184 10 172Z"/></clipPath></defs>
+      <g clip-path="url(#recorte)">
+        <rect class="t-cuerpo" width="180" height="200"/>
+        <rect class="t-agua" id="agua" x="0" width="180" y="184" height="0"/>
+      </g>
+      <path class="t-borde" d="M10 62 Q10 46 28 40 L48 32 H132 L152 40 Q170 46 170 62 V172 Q170 184 158 184 H22 Q10 184 10 172Z M66 32 V22 H114 V32"/>
+      <line class="t-marca" x1="170" x2="184" y1="39.6" y2="39.6"/><text class="t-texto" x="188" y="36">95 %</text><text class="t-texto" x="188" y="49">apaga</text>
+      <line class="t-marca" x1="170" x2="184" y1="168.8" y2="168.8"/><text class="t-texto" x="188" y="165">10 %</text><text class="t-texto" x="188" y="178">enciende</text>
+    </svg>
+    <div>
+      <p class="cifra"><span id="nivel">--</span><small>%</small></p>
+      <p class="litros" id="litros">Esperando datos</p>
+      <p class="chico" id="nivelHora"></p>
+      <div class="bomba">
+        <span class="etiqueta" id="bomba">Bomba: sin datos</span>
+        <p id="bombaDetalle"></p>
+        <p class="chico" id="bombaMotivo"></p>
       </div>
     </div>
+  </section>
 
-    <div class="card">
-      <div class="estado-badge off" id="estadoBadge"><span class="dot2"></span>Sin datos</div>
-      <div class="meta-row"><span>Origen</span><span id="origenTxt">--</span></div>
-      <div class="meta-row"><span>Último cambio</span><span id="fechaTxt">--</span></div>
-    </div>
-  </div>
+  <section class="panel datos" aria-label="Resumen de hoy">
+    <div><strong id="hoyVeces">--</strong><span class="chico">encendidos hoy</span></div>
+    <div><strong id="hoyTiempo">--</strong><span class="chico">bomba encendida hoy</span></div>
+    <div><strong id="ultimoLlenado">--</strong><span class="chico">duró el último llenado</span></div>
+  </section>
 
-  <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <p style="margin:0;font-size:12px;color:var(--text-low);font-weight:600;letter-spacing:0.03em;text-transform:uppercase">Tendencia del nivel</p>
-      <span id="tendenciaTxt" style="font-size:12px;font-weight:600;color:var(--text-mid)">--</span>
+  <section class="panel" id="panelAdmin" hidden>
+    <div class="cabeza"><h2>Administrador</h2><button class="boton" id="salirAdmin">Salir</button></div>
+    <div class="admin">
+      <label for="dias">Conservar registros</label>
+      <input id="dias" type="number" min="1" max="30" inputmode="numeric"><span>días</span>
+      <button class="boton lleno" id="guardarDias">Guardar</button>
     </div>
-    <svg id="sparkline" width="100%" height="60" viewBox="0 0 400 60" preserveAspectRatio="none" style="display:block;overflow:visible"></svg>
-  </div>
+    <p class="error" id="adminMensaje" role="status"></p>
+    <p class="chico">Para borrar un registro, abre la vista "Eventos" del historial.</p>
+  </section>
 
-  <div class="stats">
-    <div class="stat a">
-      <div class="icon-box">⚡</div>
-      <div class="label">Encendidos hoy</div>
-      <div class="value" id="statEncendidosHoy">0</div>
-    </div>
-    <div class="stat b">
-      <div class="icon-box">◷</div>
-      <div class="label">Tiempo encendida hoy</div>
-      <div class="value" id="statTiempoHoy">0 min</div>
-    </div>
-    <div class="stat c">
-      <div class="icon-box">≡</div>
-      <div class="label">Registros totales</div>
-      <div class="value" id="statTotal">0</div>
-    </div>
-    <div class="stat d">
-      <div class="icon-box">💧</div>
-      <div class="label">Consumo estimado hoy</div>
-      <div class="value" id="statConsumoHoy">-- L</div>
-    </div>
-  </div>
-
-  <div class="log-panel">
-    <div class="log-head">
-      <h2>Historial de eventos</h2>
-      <div style="display:flex;gap:8px;align-items:center">
-        <div style="display:flex;background:var(--bg);border-radius:8px;padding:3px;gap:2px" id="filtroTabs">
-          <button class="filtro-btn active" data-filtro="hoy" style="border:none;background:transparent;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer;color:var(--text-mid)">Hoy</button>
-          <button class="filtro-btn" data-filtro="ayer" style="border:none;background:transparent;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer;color:var(--text-mid)">Ayer</button>
-          <button class="filtro-btn" data-filtro="todos" style="border:none;background:transparent;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;cursor:pointer;color:var(--text-mid)">Todos</button>
-        </div>
-        <button class="refresh-btn" id="refreshBtn">Actualizar</button>
+  <section class="panel">
+    <div class="cabeza">
+      <h2>Historial</h2>
+      <div class="grupo" id="grupoVista" role="group" aria-label="Tipo de vista">
+        <button data-v="llenados" aria-pressed="true">Llenados</button><button data-v="eventos" aria-pressed="false">Eventos</button>
+      </div>
+      <div class="grupo" id="grupoDia" role="group" aria-label="Periodo">
+        <button data-v="hoy" aria-pressed="true">Hoy</button><button data-v="ayer" aria-pressed="false">Ayer</button><button data-v="todos" aria-pressed="false">Todos</button>
       </div>
     </div>
-    <div class="log-list" id="logList">
-      <div class="empty">Cargando registros…</div>
-    </div>
-  </div>
+    <div id="historial"><p class="vacio">Cargando registros…</p></div>
+  </section>
 
-  <footer id="footerNote">Se actualiza automáticamente cada 10 segundos.</footer>
-
+  <footer>
+    <span class="chico" id="pie"></span>
+    <span><button class="boton" id="btnTema">Modo oscuro</button> <button class="boton" id="actualizar">Actualizar</button> <button class="boton" id="btnAdmin">Administrador</button></span>
+  </footer>
 </div>
 
+<dialog id="dlgClave" aria-labelledby="dlgTitulo">
+  <form id="formClave">
+    <h2 id="dlgTitulo">Entrar como administrador</h2>
+    <input id="clave" type="password" autocomplete="current-password" aria-label="Clave de administrador" placeholder="Clave" required>
+    <p class="error" id="claveError" role="alert"></p>
+    <div class="acciones"><button type="button" class="boton" id="cancelarClave">Cancelar</button><button class="boton lleno" id="entrar">Entrar</button></div>
+  </form>
+</dialog>
+
 <script>
-  const CONFIG = {
-    API_URL: "https://script.google.com/macros/s/AKfycbzq5LOYFAppvJLuqwpho1v_xe_eVbaVA8-Qp3hPCDw1jJGCABP7vqgNFHnskq0MdeoG/exec",
-    REFRESCO_MS: 10000
-  };
+"use strict";
+// ---------------- Configuración ----------------
+const CONFIG = {
+  API_URL: "https://script.google.com/macros/s/AKfycbzq5LOYFAppvJLuqwpho1v_xe_eVbaVA8-Qp3hPCDw1jJGCABP7vqgNFHnskq0MdeoG/exec",
+  REFRESCO_MS: 15000,      // cada cuánto se consulta la hoja
+  CAPACIDAD_L: 2500,       // el tinaco que tiene el sensor
+  SIN_CONEXION_S: 150,     // el ESP32 manda el nivel cada 30 s
+  NIVEL_LLENO: 95,
+  MAX_LLENADO_MIN: 20,     // lo normal son unos 11 minutos
+  SIN_SUBIR_MIN: 4         // si en este tiempo no sube el nivel, se avisa
+};
+const ZONA = "America/Mexico_City";
+const MIN = 60000, DIA = 86400000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
-  const el = (id) => document.getElementById(id);
-  const RING_CIRCUM = 2 * Math.PI * 46;
+// ---------------- Fechas (siempre en hora de México) ----------------
+function leerFecha(txt) {
+  const s = String(txt || "").trim();
+  let m = s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)$/);
+  if (m) return Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}-06:00`);
+  // Formato que entrega el script: "Mon Dec 28 2026 21:09:20 GMT-0600 (…)"
+  m = s.match(/^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d \d{4} \d\d:\d\d:\d\d GMT[+-]\d{4}/);
+  const t = m ? Date.parse(m[0]) : NaN;
+  return Number.isNaN(t) ? null : t;
+}
+const fmtHora = new Intl.DateTimeFormat("es-MX", { timeZone: ZONA, hour: "numeric", minute: "2-digit", hour12: true });
+const fmtDia  = new Intl.DateTimeFormat("es-MX", { timeZone: ZONA, day: "numeric", month: "short" });
+const fmtClave = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
+const claveDia = t => fmtClave.format(t);
+const inicioDia = t => Date.parse(claveDia(t) + "T00:00:00-06:00");
+const hora = t => fmtHora.format(t);
+function dia(t) {
+  const k = claveDia(t), ahora = Date.now();
+  return k === claveDia(ahora) ? "Hoy" : k === claveDia(ahora - DIA) ? "Ayer" : fmtDia.format(t);
+}
+function duracion(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + " s";
+  const m = Math.round(s / 60);
+  if (m < 60) return m + " min";
+  if (m < 2880) return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+  return Math.round(m / 1440) + " días";
+}
 
-  function parseFecha(str) {
-    if (!str || str.startsWith("SIN-NTP")) return null;
-    str = str.trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
-      const d = new Date(str.replace(" ", "T"));
-      return isNaN(d.getTime()) ? null : d;
+// ---------------- Interpretación de los datos ----------------
+const esManual = motivo => /bot[oó]n/i.test(motivo);
+function razon(motivo) {
+  if (esManual(motivo)) return "con el botón";
+  if (/tinaco lleno/i.test(motivo)) return "tinaco lleno";
+  if (/tinaco vac/i.test(motivo)) return "nivel bajo";
+  if (/cisterna/i.test(motivo)) return "cisterna vacía";
+  if (/lora/i.test(motivo)) return "sin señal del tinaco";
+  return motivo || "sin motivo registrado";
+}
+
+function preparar(data) {
+  const todos = (data.eventos || []).map(e => ({
+    t: leerFecha(e.fecha), crudo: String(e.fecha), on: e.estado === "ENCENDIDA",
+    n: Number(e.nivel), motivo: String(e.motivo || ""), fila: e.fila
+  }));
+  // Los registros pendientes llegan tarde a la hoja: se ordenan por su hora real
+  // y se descartan los envíos repetidos.
+  const vistos = new Set();
+  const eventos = todos.filter(e => e.t !== null).sort((a, b) => a.t - b.t || a.fila - b.fila)
+    .filter(e => { const k = e.t + "|" + e.on; return vistos.has(k) ? false : vistos.add(k); });
+
+  const ciclos = []; let abierto = null;
+  for (const e of eventos) {
+    if (e.on) {
+      if (abierto && e.t - abierto.ini.t < MIN) continue;
+      if (abierto) ciclos.push(abierto);
+      abierto = { ini: e, fin: null };
+    } else if (abierto) { abierto.fin = e; ciclos.push(abierto); abierto = null; }
+  }
+  if (abierto) ciclos.push(abierto);
+
+  // Si lo más nuevo de la hoja no trae hora, ese es el último estado conocido.
+  const ultimaFila = todos[todos.length - 1];
+  const ultimo = ultimaFila && ultimaFila.t === null ? ultimaFila : eventos[eventos.length - 1] || null;
+  return { todos, eventos, ciclos, ultimo, actual: abierto && ultimo && ultimo.t !== null ? abierto : null };
+}
+
+function problema(c) {
+  if (!c.fin) return "";
+  const m = (c.fin.t - c.ini.t) / MIN;
+  if (m >= CONFIG.SIN_SUBIR_MIN && c.fin.n <= c.ini.n + 1) return "El nivel no subió";
+  if (m > CONFIG.MAX_LLENADO_MIN) return "Tardó más de lo normal";
+  return "";
+}
+
+// ---------------- Estado ----------------
+let D = null, nivel = null, errorRed = "", ultimaLectura = 0, cargando = false;
+let nivelCrudo = null, cambioNivel = 0;
+let vista = "llenados", periodo = "hoy", limite = 40;
+let admin = false, clave = "";
+
+function pedir(params) {
+  const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 25000);
+  return fetch(CONFIG.API_URL + "?" + new URLSearchParams(params), { cache: "no-store", signal: ctl.signal })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .finally(() => clearTimeout(reloj));
+}
+async function listar() {
+  const txt = await pedir({ tipo: "listar" });
+  try { return JSON.parse(txt); } catch { throw new Error("El script no entregó datos"); }
+}
+async function cargar() {
+  if (cargando) return;
+  cargando = true;
+  try {
+    const data = await listar();
+    D = preparar(data);
+    const na = data.nivelActual;
+    if (na && na.nivel !== "" && Number.isFinite(Number(na.nivel))) {
+      if (nivelCrudo !== null && nivelCrudo !== na.fecha) cambioNivel = Date.now();
+      nivelCrudo = na.fecha;
+      nivel = { n: Math.min(100, Math.max(0, Number(na.nivel))), t: leerFecha(na.fecha) };
     }
-    const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2}):(\d{2})/);
-    if (m) {
-      const [, a, b, anio, hh, mm, ss] = m;
-      const d = new Date(+anio, +b - 1, +a, +hh, +mm, +ss);
-      return isNaN(d.getTime()) ? null : d;
+    errorRed = ""; ultimaLectura = Date.now();
+    pintarHistorial();
+  } catch (e) { errorRed = e.name === "AbortError" ? "Google tardó demasiado en responder" : e.message; }
+  cargando = false;
+  pintarEstado();
+}
+
+// Hora del último dato: la que manda el ESP32 o, si viene sin hora, cuando se vio cambiar.
+const horaNivel = () => nivel ? nivel.t ?? (cambioNivel || null) : null;
+const enVivo = () => { const t = horaNivel(); return t !== null && Date.now() - t < CONFIG.SIN_CONEXION_S * 1000; };
+
+// ---------------- Pintado ----------------
+function pintarEstado() {
+  const ahora = Date.now(), vivo = enVivo(), tN = horaNivel();
+  const con = $("conexion");
+  con.className = "conexion " + (errorRed || (nivel && !vivo) ? "mal" : vivo ? "ok" : "");
+  con.lastElementChild.textContent = errorRed ? "No se pudo leer" : vivo ? "En línea" : nivel ? "Sin conexión" : "Conectando…";
+  $("principal").classList.toggle("viejo", !!nivel && !vivo);
+
+  if (nivel) {
+    $("nivel").textContent = Math.round(nivel.n);
+    $("litros").textContent = "≈ " + Math.round(nivel.n / 100 * CONFIG.CAPACIDAD_L).toLocaleString("es-MX") + " de " + CONFIG.CAPACIDAD_L.toLocaleString("es-MX") + " litros";
+    $("nivelHora").textContent = tN ? "Medido hace " + duracion(ahora - tN) : "El receptor no envió la hora";
+    const h = nivel.n / 100 * 152;
+    $("agua").setAttribute("y", 184 - h); $("agua").setAttribute("height", h);
+    $("agua").style.y = (184 - h) + "px"; $("agua").style.height = h + "px";
+    $("tanqueTitulo").textContent = "Nivel del tinaco: " + Math.round(nivel.n) + " %";
+  }
+  const alertas = [];
+  if (errorRed) alertas.push(["grave", "No se pudo leer la hoja de Google", errorRed + ". Se volverá a intentar."]);
+  if (nivel && !vivo && !errorRed) alertas.push(["grave", "El receptor no está enviando datos",
+    (tN ? "El último dato es de " + dia(tN).toLowerCase() + ", " + hora(tN) + " " : "") + "Lo que ves puede haber cambiado. Revisa su corriente, el WiFi y la señal del tinaco."]);
+
+  if (D && D.ultimo) {
+    const u = D.ultimo, c = D.actual, b = $("bomba");
+    b.className = "etiqueta" + (u.on && vivo ? " on" : "");
+    b.textContent = vivo ? (u.on ? "Bomba encendida" : "Bomba apagada") : "Último estado: " + (u.on ? "encendida" : "apagada");
+    let det = u.t ? (u.on ? "Desde " : "Se apagó ") + dia(u.t).toLowerCase() + ", " + hora(u.t) : "Sin hora registrada";
+    if (c && vivo) {
+      const ms = ahora - c.ini.t, sube = nivel.n - c.ini.n;
+      det = "Lleva " + duracion(ms) + ". Empezó en " + c.ini.n + " %.";
+      if (ms > 1.5 * MIN && sube >= 3 && nivel.n < CONFIG.NIVEL_LLENO)
+        det += " Se apaga en unos " + duracion(Math.max(MIN, (CONFIG.NIVEL_LLENO - nivel.n) * ms / sube)) + ".";
+      if (ms > CONFIG.MAX_LLENADO_MIN * MIN) alertas.push(["grave", "La bomba lleva " + duracion(ms) + " encendida", "Lo normal son unos 11 minutos. Revísala."]);
+      else if (ms > CONFIG.SIN_SUBIR_MIN * MIN && sube <= 1) alertas.push(["grave", "La bomba está encendida, pero el nivel no sube", "Revisa que esté sacando agua, las válvulas y el relevador."]);
     }
-    // Último recurso: deja que el navegador intente interpretarlo directamente
-    const generico = new Date(str);
-    return isNaN(generico.getTime()) ? null : generico;
+    $("bombaDetalle").textContent = det;
+    $("bombaMotivo").textContent = (u.on ? "Encendió: " : "Motivo: ") + razon(u.motivo);
+    if (!u.on && u.t && ahora - u.t < DIA && /cisterna/i.test(u.motivo)) alertas.push(["", "La cisterna se quedó sin agua", "Por eso se apagó la bomba " + dia(u.t).toLowerCase() + ", " + hora(u.t)]);
   }
-
-  // Formateador propio en 12 horas (am/pm), para no depender de que el
-  // navegador soporte bien toLocaleString con la configuración regional.
-  const MESES_CORTOS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-  function formatoFechaLegible(d) {
-    if (!d) return "--";
-    let h = d.getHours();
-    const ampm = h >= 12 ? "p.m." : "a.m.";
-    h = h % 12;
-    if (h === 0) h = 12;
-    const mm = String(d.getMinutes()).padStart(2, "0");
-    return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]} ${d.getFullYear()}, ${h}:${mm} ${ampm}`;
+  if (D) {
+    const malos = D.ciclos.filter(c => problema(c) && ahora - c.fin.t < DIA), p = malos[malos.length - 1];
+    if (p) alertas.push(["", problema(p) + " en un llenado reciente", dia(p.ini.t) + ", " + hora(p.ini.t) + ": " + duracion(p.fin.t - p.ini.t) + " encendida, de " + p.ini.n + " a " + p.fin.n + " %."]);
+    pintarHoy(ahora, vivo);
   }
+  const html = alertas.map(([k, t, d]) => `<div class="alerta ${k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></svg><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("");
+  if ($("alertas").innerHTML !== html && $("alertas").dataset.h !== html) { $("alertas").innerHTML = html; $("alertas").dataset.h = html; }
+  $("pie").textContent = ultimaLectura ? "Consultado a las " + hora(ultimaLectura) : "";
+}
 
-  function formatoRelativo(d) {
-    if (!d) return "sin hora";
-    const diffMin = Math.round((Date.now() - d.getTime()) / 60000);
-    if (diffMin < 1) return "justo ahora";
-    if (diffMin < 60) return `hace ${diffMin} min`;
-    const diffH = Math.round(diffMin / 60);
-    if (diffH < 24) return `hace ${diffH} h`;
-    return d.toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
-  }
+function pintarHoy(ahora, vivo) {
+  const d0 = inicioDia(ahora);
+  const traslape = (a, b) => Math.max(0, Math.min(b, ahora) - Math.max(a, d0));
+  let ms = 0;
+  for (const c of D.ciclos) { const fin = c.fin ? c.fin.t : c === D.actual && vivo ? ahora : c.ini.t; ms += traslape(c.ini.t, fin); }
+  $("hoyVeces").textContent = D.ciclos.filter(c => c.ini.t >= d0).length;
+  $("hoyTiempo").textContent = ms ? duracion(ms) : "0 min";
+const llenos = D.ciclos.filter(c => c.fin && c.fin.n >= CONFIG.NIVEL_LLENO), l = llenos[llenos.length - 1];
+  $("ultimoLlenado").textContent = l ? duracion(l.fin.t - l.ini.t) : "--";
+}
 
-  function parseCSV(texto) {
-    const lineas = texto.trim().split(/\r?\n/);
-    return lineas.map(linea => {
-      const campos = [];
-      let actual = "", entreComillas = false;
-      for (let i = 0; i < linea.length; i++) {
-        const c = linea[i];
-        if (c === '"') entreComillas = !entreComillas;
-        else if (c === ',' && !entreComillas) { campos.push(actual.trim()); actual = ""; }
-        else actual += c;
-      }
-      campos.push(actual.trim());
-      return campos;
+function pintarHistorial() {
+  if (!D) return;
+  const obj = claveDia(Date.now() - (periodo === "ayer" ? DIA : 0));
+  const pasa = t => periodo === "todos" || (t !== null && claveDia(t) === obj);
+  const sinHora = D.todos.filter(e => e.t === null).length;
+  let filas, nota = "";
+  if (vista === "llenados") {
+    filas = D.ciclos.filter(c => pasa(c.ini.t)).reverse().map(c => {
+      const p = problema(c), curso = c === D.actual;
+      return `<div class="fila"><div><b>${esc(dia(c.ini.t))}, ${esc(hora(c.ini.t))}${c.fin ? " a " + esc(hora(c.fin.t)) : ""}</b>
+        <div class="chico">Encendió: ${esc(razon(c.ini.motivo))}. ${c.fin ? "Apagó: " + esc(razon(c.fin.motivo)) + "." : curso ? "En curso." : "No quedó registrado el apagado."}</div>
+        ${p ? `<div class="nota">${esc(p)}</div>` : ""}</div>
+        <div class="der"><b>${c.fin ? esc(duracion(c.fin.t - c.ini.t)) : curso ? "En curso" : "--"}</b><div class="chico">${c.ini.n} ${c.fin ? "→ " + c.fin.n : ""} %</div></div></div>`;
     });
+    if (periodo === "todos" && sinHora) nota = `<p class="chico">Hay ${sinHora} registros antiguos sin hora. Están en la vista "Eventos".</p>`;
+  } else {
+    const lista = D.todos.filter(e => pasa(e.t)).sort((a, b) => (b.t ?? -1) - (a.t ?? -1) || b.fila - a.fila);
+    filas = lista.map(e => `<div class="fila"><div><b><i class="marca ${e.on ? "on" : ""}"></i>${e.on ? "Encendida" : "Apagada"}</b>
+      <div class="chico">${e.t ? esc(dia(e.t) + ", " + hora(e.t)) : "Sin hora"} · ${esc(razon(e.motivo))}</div></div>
+      <div class="der"><b>${esc(e.n)} %</b>${admin ? `<div><button class="borrar" data-fila="${Number(e.fila)}">Borrar</button></div>` : ""}</div></div>`);
   }
+  const vacio = periodo === "hoy" ? "Hoy no ha encendido la bomba." : periodo === "ayer" ? "No hay registros de ayer." : "Todavía no hay registros.";
+  $("historial").innerHTML = (filas.length ? filas.slice(0, limite).join("") : `<p class="vacio">${vacio}</p>`) +
+    (filas.length > limite ? `<button class="boton" id="mas">Mostrar más (${filas.length - limite})</button>` : "") + nota;
+}
 
-  let ultimaFechaEventos = null;
-  let ultimaFechaNivel = null;
-
-  function actualizarConexion() {
-    const referencias = [ultimaFechaEventos, ultimaFechaNivel].filter(Boolean);
-    const dot = el("connDot"), txt = el("connText");
-    if (!referencias.length) { dot.className = "dot bad"; txt.textContent = "Sin datos"; return; }
-    const masReciente = new Date(Math.max(...referencias.map(d => d.getTime())));
-    if ((Date.now() - masReciente.getTime()) < 2 * 3600 * 1000) {
-      dot.className = "dot ok"; txt.textContent = "En línea · " + formatoRelativo(masReciente);
-    } else {
-      dot.className = "dot bad"; txt.textContent = "Sin novedades · " + formatoRelativo(masReciente);
-    }
-  }
-
-  let filasEventos = [];
-  let filtroActivo = "hoy";
-
-  // El "origen" que manda el ESP32 indica cómo se ENCENDIÓ la bomba, no por
-  // qué se apagó. Para que la etiqueta no contradiga al motivo mostrado
-  // (ej. "MANUAL" junto a "Automático: tinaco lleno"), la derivamos del
-  // motivo real de cada evento.
-  function derivarOrigenReal(origenOriginal, motivo) {
-    if (motivo && motivo.indexOf("Botón") !== -1) return "MANUAL";
-    if (motivo) return "AUTOMATICO";
-    return origenOriginal || "--";
-  }
-
-  function dibujarSparkline(rows) {
-    const conNivel = rows.filter(r => r[3] !== undefined && !isNaN(parseInt(r[3], 10))).slice(-20);
-    const svg = el("sparkline");
-    if (conNivel.length < 2) {
-      svg.innerHTML = '';
-      el("tendenciaTxt").textContent = "Datos insuficientes";
-      return;
-    }
-    const valores = conNivel.map(r => Math.min(Math.max(parseInt(r[3], 10), 0), 100));
-    const min = Math.min(...valores), max = Math.max(...valores);
-    const rango = (max - min) || 1;
-    const puntos = valores.map((v, i) => {
-      const x = (i / (valores.length - 1)) * 400;
-      const y = 55 - ((v - min) / rango) * 50;
-      return `${x},${y}`;
-    });
-    const linea = `<polyline points="${puntos.join(' ')}" fill="none" stroke="#5457E5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const area = `<polygon points="0,60 ${puntos.join(' ')} 400,60" fill="#5457E5" opacity="0.08"/>`;
-    svg.innerHTML = area + linea;
-
-    const delta = valores[valores.length - 1] - valores[0];
-    el("tendenciaTxt").textContent = delta === 0 ? "Estable" : (delta > 0 ? `▲ subiendo ${delta}%` : `▼ bajando ${Math.abs(delta)}%`);
-    el("tendenciaTxt").style.color = delta > 0 ? "var(--green)" : (delta < 0 ? "var(--amber)" : "var(--text-mid)");
-  }
-
-  function filtrarFilas(rows, filtro) {
-    if (filtro === "todos") return rows;
-    const hoy = new Date();
-    const objetivo = new Date(hoy);
-    if (filtro === "ayer") objetivo.setDate(objetivo.getDate() - 1);
-    return rows.filter(([f]) => {
-      const d = parseFecha(f);
-      return d && d.getFullYear() === objetivo.getFullYear() &&
-             d.getMonth() === objetivo.getMonth() &&
-             d.getDate() === objetivo.getDate();
-    });
-  }
-
-  function renderHistorial() {
-    const filtradas = filtrarFilas(filasEventos, filtroActivo);
-    if (!filtradas.length) {
-      el("logList").innerHTML = '<div class="empty">No hay registros para este filtro.</div>';
-      return;
-    }
-    const html = filtradas.slice().reverse().slice(0, 100).map(([f, e, o, n, motivo, fila]) => {
-      const d = parseFecha(f);
-      const on = e === "ENCENDIDA";
-      const origenBadge = `<span class="origen-badge ${derivarOrigenReal(o, motivo) === "MANUAL" ? "manual" : "automatico"}">${derivarOrigenReal(o, motivo)}</span>`;
-      const botonBorrar = (modoAdmin && fila) ? `<button class="btn-borrar" onclick="borrarRegistro(${fila})" title="Borrar este registro">🗑️</button>` : "";
-      return `
-        <div class="log-row ${on ? "row-on" : "row-off"} ${modoAdmin ? "con-admin" : ""}">
-          <span class="estado-dot ${on ? "on" : "off"}"></span>
-          <span class="fecha">${e}<small>${d ? formatoFechaLegible(d) : f}${motivo ? " · " + motivo : ""}</small></span>
-          <span class="origen">${origenBadge}</span>
-          <span></span>
-          <span class="nivel">${n}%</span>
-          ${modoAdmin ? `<span>${botonBorrar}</span>` : ""}
-        </div>`;
-    }).join("");
-    el("logList").innerHTML = html;
-  }
-
-  document.getElementById("filtroTabs").addEventListener("click", (ev) => {
-    const btn = ev.target.closest(".filtro-btn");
-    if (!btn) return;
-    document.querySelectorAll(".filtro-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    filtroActivo = btn.dataset.filtro;
-    renderHistorial();
+// ---------------- Controles ----------------
+function grupo(id, fn) {
+  $(id).addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    for (const o of $(id).children) o.setAttribute("aria-pressed", o === b);
+    fn(b.dataset.v); limite = 40; pintarHistorial();
   });
+}
+grupo("grupoVista", v => vista = v);
+grupo("grupoDia", v => periodo = v);
+$("actualizar").addEventListener("click", cargar);
 
-  function render(rows) {
-    if (!rows.length) { el("logList").innerHTML = '<div class="empty">Todavía no hay registros en la hoja.</div>'; return; }
+function tema(m) {
+  document.documentElement.dataset.theme = m;
+  $("btnTema").textContent = m === "dark" ? "Modo claro" : "Modo oscuro";
+}
+let guardado = null; try { guardado = localStorage.getItem("tema"); } catch {}
+tema(guardado || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("btnTema").addEventListener("click", () => {
+  const m = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  tema(m); try { localStorage.setItem("tema", m); } catch {}
+});
 
-    filasEventos = rows;
-
-    const ultimo = rows[rows.length - 1];
-    const [fecha, estado, origen, , motivoUltimo] = ultimo;
-    const encendida = estado === "ENCENDIDA";
-
-    el("estadoBadge").innerHTML = '<span class="dot2"></span>' + (encendida ? "Encendida" : "Apagada");
-    el("estadoBadge").className = "estado-badge " + (encendida ? "on" : "off");
-    const origenReal = derivarOrigenReal(origen, motivoUltimo);
-    el("origenTxt").innerHTML = `<span class="origen-badge ${origenReal === "MANUAL" ? "manual" : "automatico"}">${origenReal}</span>`;
-
-    const fechaObj = parseFecha(fecha);
-    el("fechaTxt").textContent = fechaObj ? formatoFechaLegible(fechaObj) : fecha;
-    ultimaFechaEventos = fechaObj;
-
-    const hoy = new Date();
-    const esHoy = (d) => d && d.getFullYear() === hoy.getFullYear() && d.getMonth() === hoy.getMonth() && d.getDate() === hoy.getDate();
-    let encendidosHoy = 0, minutosHoy = 0, inicioEncendido = null;
-
-    rows.forEach(([f, e]) => {
-      const d = parseFecha(f);
-      if (e === "ENCENDIDA") { if (esHoy(d)) encendidosHoy++; inicioEncendido = d; }
-      else if (e === "APAGADA" && inicioEncendido && d) {
-        minutosHoy += esHoy(d) ? Math.max(0, Math.round((d - inicioEncendido) / 60000)) : 0;
-        inicioEncendido = null;
-      }
-    });
-
-    el("statEncendidosHoy").textContent = encendidosHoy;
-    el("statTiempoHoy").textContent = minutosHoy + " min";
-    el("statTotal").textContent = rows.length;
-
-    dibujarSparkline(rows);
-    renderHistorial();
-    actualizarConexion();
-  }
-
-  function renderNivel(fecha, nivel) {
-    const n = parseInt(nivel, 10);
-    const clamped = isNaN(n) ? 0 : Math.min(Math.max(n, 0), 100);
-    el("nivelNum").textContent = isNaN(n) ? "--" : clamped + "%";
-    const offset = RING_CIRCUM - (clamped / 100) * RING_CIRCUM;
-    el("ringFill").style.strokeDashoffset = offset;
-
-    const fechaObj = parseFecha(fecha);
-    ultimaFechaNivel = fechaObj;
-    el("nivelFechaTxt").textContent = fechaObj ? formatoFechaLegible(fechaObj) : (fecha || "--");
-    actualizarConexion();
-  }
-
-  function cargarTodoDesdeAPI() {
-    if (!CONFIG.API_URL || CONFIG.API_URL.includes("PEGA_AQUI")) {
-      el("logList").innerHTML = `<div class="error-box">Falta configurar CONFIG.API_URL en este archivo.</div>`;
-      return;
+// ---------------- Administrador (la clave solo vive en memoria) ----------------
+function ponerAdmin(si) {
+  admin = si; if (!si) clave = "";
+  $("panelAdmin").hidden = !si; $("btnAdmin").hidden = si; $("adminMensaje").textContent = "";
+  pintarHistorial();
+}
+$("btnAdmin").addEventListener("click", () => { $("clave").value = ""; $("claveError").textContent = ""; $("dlgClave").showModal(); });
+$("cancelarClave").addEventListener("click", () => $("dlgClave").close());
+$("salirAdmin").addEventListener("click", () => ponerAdmin(false));
+$("formClave").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const c = $("clave").value; $("entrar").disabled = true; $("claveError").textContent = "";
+  try {
+    if ((await pedir({ tipo: "verificarClave", clave: c })).trim() !== "OK") $("claveError").textContent = "La clave no es correcta.";
+    else {
+      clave = c; $("dlgClave").close(); ponerAdmin(true);
+      try { $("dias").value = JSON.parse(await pedir({ tipo: "configGet" })).diasRetencion || 2; } catch {}
     }
+  } catch { $("claveError").textContent = "No se pudo conectar. Intenta de nuevo."; }
+  $("entrar").disabled = false;
+});
+$("guardarDias").addEventListener("click", async () => {
+  const v = Number($("dias").value), msg = $("adminMensaje");
+  if (!Number.isInteger(v) || v < 1 || v > 30) { msg.textContent = "Escribe un número de 1 a 30."; return; }
+  try { msg.textContent = (await pedir({ tipo: "configSet", valor: v, clave })).startsWith("OK") ? "Guardado: " + v + " días." : "No se pudo guardar."; }
+  catch { msg.textContent = "No se pudo conectar. Intenta de nuevo."; }
+});
+$("historial").addEventListener("click", async ev => {
+  if (ev.target.id === "mas") { limite += 40; pintarHistorial(); return; }
+  const b = ev.target.closest(".borrar"); if (!b || !admin) return;
+  const fila = Number(b.dataset.fila), e = D.todos.find(x => x.fila === fila);
+  if (!e || !confirm("¿Borrar este registro? No se puede deshacer.")) return;
+  b.disabled = true;
+  try {
+    // Las filas se recorren al borrar: se confirma que siga siendo el mismo registro.
+    const igual = ((await listar()).eventos || []).find(x => x.fila === fila);
+    if (!igual || String(igual.fecha) !== e.crudo || (igual.estado === "ENCENDIDA") !== e.on || Number(igual.nivel) !== e.n) alert("La lista cambió. Revísala y vuelve a intentarlo.");
+    else if (!(await pedir({ tipo: "borrarFila", fila, clave })).startsWith("OK")) alert("No se pudo borrar el registro.");
+  } catch { alert("No se pudo conectar. Revisa si el registro sigue en la lista."); }
+  cargar();
+});
 
-    fetch(CONFIG.API_URL + "?tipo=listar", { cache: "no-store" })
-      .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
-      .then(data => {
-        const rows = (data.eventos || []).map(ev => [ev.fecha, ev.estado, ev.origen, ev.nivel, ev.motivo, ev.fila]);
-        render(rows);
-
-        if (data.nivelActual) {
-          renderNivel(data.nivelActual.fecha, data.nivelActual.nivel);
-          const litrosNum = parseFloat(data.nivelActual.litrosHoy);
-          el("statConsumoHoy").textContent = isNaN(litrosNum) ? "-- L" : Math.round(litrosNum) + " L";
-        }
-      })
-      .catch(err => {
-        el("logList").innerHTML = `
-          <div class="error-box">
-            No se pudo conectar con el script.<br>
-            Revisa que la URL de implementación siga activa.<br>
-            <code>${err.message || err}</code>
-          </div>`;
-        el("connDot").className = "dot bad";
-        el("connText").textContent = "Error de lectura";
-      });
-  }
-
-  let ultimaRevision = null;
-  function cargarTodo() { cargarTodoDesdeAPI(); ultimaRevision = Date.now(); }
-  function actualizarFooter() {
-    if (!ultimaRevision) return;
-    const seg = Math.round((Date.now() - ultimaRevision) / 1000);
-    el("footerNote").textContent = `Se actualiza cada ${CONFIG.REFRESCO_MS / 1000}s · última revisión hace ${seg}s`;
-  }
-
-  el("refreshBtn").addEventListener("click", cargarTodo);
-  cargarTodo();
-  setInterval(cargarTodo, CONFIG.REFRESCO_MS);
-  setInterval(actualizarFooter, 1000);
-
-  // ---------- Modo oscuro ----------
-  function aplicarTema(modo) {
-    if (modo === "dark") {
-      document.documentElement.setAttribute("data-theme", "dark");
-      el("themeBtn").textContent = "☀️ Claro";
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-      el("themeBtn").textContent = "🌙 Oscuro";
-    }
-  }
-
-  let temaActual = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  aplicarTema(temaActual);
-
-  el("themeBtn").addEventListener("click", () => {
-    temaActual = temaActual === "dark" ? "light" : "dark";
-    aplicarTema(temaActual);
-  });
-
-  // ---------- Modo administrador ----------
-  let modoAdmin = false;
-  let claveAdmin = "";
-
-  function cargarConfigRetencion() {
-    fetch(CONFIG.API_URL + "?tipo=configGet", { cache: "no-store" })
-      .then(r => r.json())
-      .then(data => { el("inputDiasRetencion").value = data.diasRetencion || 2; })
-      .catch(() => {});
-  }
-
-  el("adminBtn").addEventListener("click", () => {
-    if (modoAdmin) {
-      modoAdmin = false;
-      claveAdmin = "";
-      el("adminBtn").textContent = "🔒 Admin";
-      el("panelAdmin").style.display = "none";
-      renderHistorial();
-      return;
-    }
-    const clave = prompt("Clave de administrador:");
-    if (clave === null || clave === "") return;
-
-    el("adminBtn").textContent = "Verificando…";
-    fetch(`${CONFIG.API_URL}?tipo=verificarClave&clave=${encodeURIComponent(clave)}`, { cache: "no-store" })
-      .then(r => r.text())
-      .then(txt => {
-        if (txt.trim() === "OK") {
-          claveAdmin = clave;
-          modoAdmin = true;
-          el("adminBtn").textContent = "🔓 Salir admin";
-          el("panelAdmin").style.display = "block";
-          cargarConfigRetencion();
-          renderHistorial();
-        } else {
-          alert("Clave incorrecta.");
-          el("adminBtn").textContent = "🔒 Admin";
-        }
-      })
-      .catch(() => {
-        alert("Error de conexión al verificar la clave.");
-        el("adminBtn").textContent = "🔒 Admin";
-      });
-  });
-
-  el("guardarRetencionBtn").addEventListener("click", () => {
-    const valor = el("inputDiasRetencion").value;
-    fetch(`${CONFIG.API_URL}?tipo=configSet&valor=${encodeURIComponent(valor)}&clave=${encodeURIComponent(claveAdmin)}`, { cache: "no-store" })
-      .then(r => r.text())
-      .then(txt => {
-        if (txt.startsWith("OK")) {
-          alert("Guardado: se conservarán " + valor + " día(s) de historial.");
-        } else {
-          alert("No se pudo guardar (clave incorrecta o valor inválido).");
-        }
-      })
-      .catch(() => alert("Error de conexión al guardar."));
-  });
-
-  window.borrarRegistro = function (fila) {
-    if (!confirm("¿Borrar este registro? No se puede deshacer.")) return;
-    fetch(`${CONFIG.API_URL}?tipo=borrarFila&fila=${fila}&clave=${encodeURIComponent(claveAdmin)}`, { cache: "no-store" })
-      .then(r => r.text())
-      .then(txt => {
-        if (txt.startsWith("OK")) {
-          cargarTodo();
-        } else {
-          alert("No se pudo borrar (clave incorrecta o registro inválido).");
-        }
-      })
-      .catch(() => alert("Error de conexión al borrar."));
-  };
+// ---------------- Arranque: se pausa si la página no está a la vista ----------------
+cargar();
+setInterval(() => { if (!document.hidden) cargar(); }, CONFIG.REFRESCO_MS);
+setInterval(() => { if (!document.hidden) pintarEstado(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
 </script>
 </body>
 </html>
-
